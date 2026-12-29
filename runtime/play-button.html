@@ -1,0 +1,10 @@
+<template id="start-control">
+<style>
+#play-prompt{position:fixed;inset:0;display:grid;place-items:center;background:#0003;cursor:pointer}
+#enable-sound{display:grid;place-items:center;width:clamp(64px,13vmin,82px);aspect-ratio:1;padding:0;border:2px solid #fffd;border-radius:50%;color:white;background:#101720ce;box-shadow:0 3px 12px #0004;cursor:pointer}
+#enable-sound::before{content:"";width:34%;height:40%;transform:translateX(10%);background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#enable-sound:hover{background:#101720ed}
+#enable-sound:focus-visible{outline:2px solid #0006;border-color:white}
+</style>
+<div id="play-prompt"><button id="enable-sound"></button></div>
+</template>

@@ -1,0 +1,7 @@
+{
+  "name": "swf2html-build",
+  "private": true,
+  "devDependencies": {
+    "terser": "5.39.0"
+  }
+}

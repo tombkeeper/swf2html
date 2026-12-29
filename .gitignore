@@ -1,0 +1,32 @@
+# Build output, local toolchains, player and developer settings.
+/.build/
+/target/
+/out/
+/bin/
+/tools/
+node_modules/
+__pycache__/
+*.py[cod]
+*.exe
+*.EXE
+*.zip
+*.log
+/.env
+/.env.*
+/.vscode/
+/.idea/
+/AGENTS.md
+
+# Only the two original SWF/HTML pairs are part of the distribution.
+*.swf
+*.SWF
+/*.html
+/examples/*
+!/examples/双轨实验室.swf
+!/examples/双轨实验室.html
+!/examples/月岬灯塔.swf
+!/examples/月岬灯塔.html
+
+# Private test assets and desktop capture adapter.
+/tests/baselines/
+/tests/adobe/record.mjs

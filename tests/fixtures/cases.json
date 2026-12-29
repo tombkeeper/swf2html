@@ -1,0 +1,4 @@
+[
+  {"id":"onion","file":"可恶洋葱.SWF","sha256":"f511df5e0fad6529a785726bbb5857fc893abd0bc6c7fcf85dac465f3140c702","width":550,"height":380,"fps":8,"exit":95,"wait":352,"menu":96,"first":98,"last":523,"replayed":99,"buffers":5,"start":[279,183],"replay":[471,351],"gaps":[[101,129],[194,196]],"shots":[96,98,130,200,350,460,523]},
+  {"id":"meal","file":"霸王餐.EXE","sha256":"4cef86bb50aa1521a5fbe8ab1d0ff6aa4728e3d4e946deaa024ef9b8ee94dbcf","width":720,"height":486,"fps":10,"exit":96,"wait":459,"menu":98,"first":99,"last":574,"replayed":98,"buffers":29,"start":[349,206],"replay":[122,442],"gaps":[[140,267],[291,340]],"shots":[98,99,104,125,180,300,390,510,574]}
+]

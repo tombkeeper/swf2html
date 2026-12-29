@@ -1,0 +1,67 @@
+name: Windows build and tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Build and test without private inputs
+        shell: pwsh
+        run: |
+          foreach ($private in 'examples/real','tests/baselines','tests/adobe/record.mjs') {
+            if (Test-Path -LiteralPath $private) { throw "Unexpected private input $private" }
+          }
+          rustup default stable
+          if ($LASTEXITCODE) { throw 'Rust toolchain unavailable' }
+          .\build.ps1
+      - name: Check CLI and original examples
+        shell: pwsh
+        run: |
+          $lang = if ((Get-UICulture).TwoLetterISOLanguageName -eq 'zh') { 'zh' } else { 'en' }
+          foreach ($tool in 'swf2html','exe2swf') {
+            $auto = & ".\bin\$tool.exe" --help
+            if ($LASTEXITCODE) { throw "$tool help failed" }
+            $explicit = & ".\bin\$tool.exe" --lang $lang --help
+            if ($LASTEXITCODE -or ($auto -join "`n") -cne ($explicit -join "`n")) {
+              throw "$tool did not select $lang for the Windows display language"
+            }
+          }
+          $inputs = (Get-ChildItem -LiteralPath examples -File -Filter '*.swf').FullName
+          if ($inputs.Count -ne 2) { throw 'Expected exactly two SWF examples' }
+          foreach ($name in '双轨实验室','月岬灯塔') {
+            foreach ($ext in 'swf','html') {
+              if (!(Test-Path -LiteralPath "examples/$name.$ext" -PathType Leaf)) { throw "Missing example $name.$ext" }
+            }
+          }
+          .\bin\swf2html.exe --lang zh -d out @inputs
+          if ($LASTEXITCODE) { throw 'Conversion with Chinese CLI failed' }
+          .\bin\swf2html.exe --lang en -d out/en @inputs
+          if ($LASTEXITCODE) { throw 'Conversion with English CLI failed' }
+          .\bin\swf2html.exe --no-compress -d out/plain @inputs
+          if ($LASTEXITCODE) { throw 'Uncompressed conversion failed' }
+          foreach ($inputPath in $inputs) {
+            $page = [IO.Path]::GetFileNameWithoutExtension($inputPath) + '.html'
+            node tests/browser/scene.cjs "out/$page" "out/plain/$page"
+            if ($LASTEXITCODE) { throw "Compressed page check failed for $page" }
+            if ((Get-FileHash -LiteralPath "out/$page").Hash -ne (Get-FileHash -LiteralPath "out/en/$page").Hash) {
+              throw "CLI language changed the exported page $page"
+            }
+          }
+      - name: Check test scripts and AVM1 playback
+        shell: pwsh
+        run: |
+          foreach ($script in Get-ChildItem -LiteralPath tests -File -Recurse -Filter '*.cjs') {
+            node --check $script.FullName
+            if ($LASTEXITCODE) { throw "Invalid script $script" }
+          }
+          node --no-warnings tests/browser/avm1.cjs

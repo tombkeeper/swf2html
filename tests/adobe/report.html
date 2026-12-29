@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>SWF2HTML · Adobe 与 HTML 实测对照</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f6;color:#172f40;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;margin:0}main{width:min(1130px,95%);margin:32px auto 70px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,32px)}h2{font-size:18px}header small,b{color:#137668;font-weight:700}section,.stats{margin:18px 0;padding:20px;background:white;border:1px solid #dce4e7;border-radius:14px}
+button,select{font:inherit;border:1px solid #d1dee1;border-radius:9px;background:white;color:inherit;cursor:pointer;padding:7px 15px}button[aria-pressed=true]{background:#143747;color:white}
+.grid,.stats{display:grid;grid-template-columns:1fr 1fr;gap:15px}.stats{grid-template-columns:repeat(4,1fr)}strong{display:block;font:600 24px/1.6 system-ui;font-variant-numeric:tabular-nums}
+p,small,.stats{color:#506879}strong{color:#163544}.grid{margin:12px 0}.screen{position:relative;overflow:hidden;background:#101d2a;border-radius:6px}.screen img{position:absolute;width:100%;height:100%;display:block}.screen img.adobe{width:var(--w);height:var(--h);bottom:0;left:var(--x)}
+figcaption{font-size:13px;font-weight:600;padding:6px 0}figure{margin:0}.a{color:#0b807c}.b{color:#95551b}svg{width:100%;display:block;margin:10px auto;background:#f5f8f9}table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:7px;border-bottom:1px solid #e4ecef}#warning.pass{background:#e4f5ee;color:#125846}#warning{background:#fff6e3;color:#774919;padding:12px 16px;border-radius:8px}details{margin-top:10px}summary{cursor:pointer}#trace{max-height:330px;overflow:auto}.pad{overflow:auto}
+@media(max-width:720px){main{margin-top:14px}section,.stats{padding:13px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}strong{font-size:19px}td,th{font-size:12px;padding:4px}select{max-width:100%}}
+</style>
+<main>
+<header><div><small>SWF2HTML　/　兼容性验证</small><h1>Adobe 与 HTML 实测对照</h1></div><nav id="nav"></nav></header>
+<div id="stats" class="stats"></div>
+<p id="warning"></p>
+<section><div class="line"><h2>画面与交互</h2><select id="pick" aria-label="选择对照画面"></select></div>
+<div class="grid"><figure><figcaption class="a">Adobe Flash Player 32.0.0.465</figcaption><div class="screen"><img class="adobe" id="adobe" alt="Adobe 实测画面"></div></figure><figure><figcaption class="b" id="edge"></figcaption><div class="screen"><img id="html" alt="HTML 实测画面"></div></figure></div>
+<p id="caption"></p><p id="opening"></p><p id="ui"></p></section>
+<section><h2>动画进度与画面误差</h2><p id="time"></p><div id="chart"></div>
+<p>每根柱表示一张正片截图中任一颜色通道相差超过 40 的像素占比。右侧刻度上限为 6%，超过时显示红色。匹配帧来自 HTML 逐帧画面，相同静帧无法唯一定位。</p>
+<details><summary>逐张核对采样时间、匹配帧和误差</summary><div id="trace"></div></details></section>
+<section><div class="line"><h2>声音变化</h2><div><b class="a">━ Adobe 会话</b>　<b class="b">━ HTML 混音</b></div></div><div id="audio"></div><p id="sound"></p><div id="windows" class="pad"></div>
+<h2>独立复测</h2><p id="repeat"></p><div id="repeat-table" class="pad"></div></section>
+<section><h2>与工作区交付文件对照</h2><p id="build"></p><p id="ref"></p></section>
+</main>
+<script id="data" type="application/json">/*REPORT_DATA*/</script>
+<script>
+const data=JSON.parse(document.getElementById("data").textContent),el=id=>document.getElementById(id);
+const table=(titles,rows)=>"<table><thead><tr>"+titles.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+function show(i){
+ const r=data.results[i],s=r.case,m=r.stats,a=r.audio,rows=r.rows.slice(0,m.n);
+ Array.from(el('nav').children).forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+ el('stats').innerHTML=[["正片截图",m.n+" 张"],["Adobe / HTML 帧率",m.fps+" / "+m.htmlFps],["像素平均绝对差中位数",m.mae[0]+" / 255"],["声音分段相关系数中位数",a.medianR]].map(([k,v])=>"<div>"+k+"<strong>"+v+"</strong></div>").join("");
+ el("warning").classList.toggle("pass",!r.failures.length);
+ el("warning").textContent=(r.failures.length?"超出阈值 "+r.failures.join(", ")+"。":"通过当前对照阈值。")+"本轮 HTML 的起始帧为 "+r.loading.start+"，"+r.loading.menuSeconds+" 秒后进入 PLAY。正片中，95% 的画布更新与音轨时钟的偏差在 "+a.phase[1]+" 毫秒以内。";
+ el('edge').textContent="离线 HTML · Edge "+r.meta.version;
+ const w=Math.round(s.width*1.75),h=Math.round(s.height*1.75);
+ for(const e of document.querySelectorAll(".screen")){
+  e.style.aspectRatio=w+"/"+h;
+  for(const [key,x] of [["--w",(w+2)/w],["--h",(h+90)/h],["--x",-1/w]])e.style.setProperty(key,x*100+"%");
+ }
+ el("pick").replaceChildren(...r.pairs.map(([name],j)=>new Option(name,j)));
+ el("pick").onchange=()=>{
+  const j=+el("pick").value,p=r.pairs[j];el("adobe").src=p[1];el("html").src=p[2];
+  el("caption").textContent=j<r.loading.shots.length?"片头按相近时间匹配，静止帧可能重复。RGB 平均绝对差为 "+r.loading.shots[j].mae+" / 255，大色差像素占 "+r.loading.shots[j].over+"%。":"截图保留鼠标和 JPEG 压缩痕迹。右侧使用受控时钟匹配，片尾另取自原速播放。";
+ };
+ const opening=r.loading.sound;
+ el("opening").textContent="另一次原速测试在浏览器限制自动发声时等待点击。第 "+opening.gestureFrame+" 帧从音轨的 "+opening.sampleOffset.toFixed(3)+" 秒处接入。进入 PLAY 后测得静音，点击后正片音轨在第 "+opening.first+" 帧启动。";
+ el("pick").value=0;el("pick").onchange();
+ el("ui").textContent=(r.failures.length?"需复核交互。":"两端移出后松开均取消，正常点击进入正片，片尾停止。"+(i?"重播回到 PLAY 菜单。":"重播直接进入正片。"))+(r.ui.replay?"":" Adobe 重播结果由现场目视复核。");
+ el("time").textContent="取 "+m.markers+" 个可区分的画面估计速度。Adobe 首次采到片尾为 "+m.firstLast+" 秒，HTML 于 "+m.htmlEnd+" 秒到达片尾。截图间隔约 0.64 秒。";
+ el("chart").innerHTML='<svg viewBox="0 0 1040 108">'+rows.map((x,j)=>'<rect x="'+(1000*j/rows.length)+'" width="'+(1000/rows.length-2)+'" y="'+(100-Math.min(100,x.over/0.06))+'" height="'+Math.min(100,x.over/0.06)+'" fill="'+(x.over>6?'#c43729':'#21867b')+'"><title>'+x.t+' s · '+x.over+'%</title></rect>').join("")+'<text x="1003" y="16" fill="#526877">6%</text></svg>';
+ el('trace').innerHTML=table(["秒","匹配帧","可定位","RGB 平均绝对差","色差 > 40"],rows.map(x=>[x.t,x.frame,x.unique?"是":"—",x.mae,x.over+"%"]));
+ el("audio").innerHTML='<svg viewBox="0 0 1020 146">'+a.curves.map((v,j)=>'<path stroke="'+(j?"#bf702a":"#0b807c")+'" opacity=".85" fill="none" stroke-width="1.4" d="'+v.map((n,k)=>n==null?"":(v[k-1]==null?"M":"L")+(10+1000*k/v.length).toFixed(1)+","+(138-130*n).toFixed(1)).join("")+'"/>').join("")+'</svg>';
+ el('sound').textContent="上图为每 50 毫秒的峰值，未平移或归一化。断线处缺少可靠读数。有效窗口占比分别为 "+a.coverage.join("%、")+"%。正偏移表示 HTML 音量变化较晚。流式音轨在 HTML 第 "+a.streams.join("、")+" 帧调度。音量曲线只反映节奏与强弱。";
+ el('sound').textContent+=" 本轮 HTML 观测到 "+(a.preClick+a.starts)+" 次音源启动，其中点击 PLAY 前 "+a.preClick+" 次，第一段内停止后重新调度 "+a.restart+" 次。";
+ el('sound').textContent+=" 各段起点按 MP3 样本位置折算后的最大差为 "+a.spread+" 毫秒。下表按点击时刻对齐两端的音量，整段最佳偏移为 "+a.globalFit[4]+" 毫秒。它包含输入和设备启动延时，不能直接作为 HTML 内部音画偏差。";
+ el('windows').innerHTML=table(["正片区间（秒）","原始相关系数","对齐后","偏移（毫秒）"],a.blocks.map(([a,b,c,d,e])=>[a+" – "+b,c,d,e]));
+ const again=a.repeat;
+ el("repeat").textContent="再用官方播放器完整播放一次，记录该进程的声音峰值。为覆盖两端都有读数的时段，复测统一从点击后 0.25 秒开始。偏移以 50 毫秒为一步，零表示在这个步长下最接近。";
+ el("repeat-table").innerHTML=table(["相对第二轮 Adobe","整体偏移（毫秒）","分段最大绝对偏移","分段相关中位数"],
+   [["HTML",again.html],["第一轮 Adobe",again.reference]].map(([name,x])=>[name,x.globalFit[4],Math.max(...x.blocks.map(b=>Math.abs(b[4])))+" 毫秒",x.medianR]));
+ el('build').textContent=Object.entries(data.build).map(([file,v])=>file+" "+(v.equal?"字节一致":"有变化")).join("　·　");
+ el('ref').textContent="Adobe 参考来源为"+data.ref+"。本页对照的是一次离线复跑，系统调度和截图延迟会影响计时。";
+}
+data.results.forEach((r,i)=>{const b=document.createElement("button");b.textContent=r.case.file.split(".")[0];b.onclick=()=>show(i);el("nav").append(b)});
+show(0)
+</script>
+</html>

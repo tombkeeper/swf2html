@@ -1,0 +1,10 @@
+* text=auto eol=lf
+# Generated standalone pages contain whitespace preserved by Node's type stripper.
+examples/*.html -diff linguist-generated=true
+*.swf binary
+*.SWF binary
+*.png binary
+*.jpg binary
+*.zip binary
+*.exe binary
+*.EXE binary
